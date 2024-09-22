@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# STARTS LAUNCHEE
+
+#
+# Copyright 2024 JDHeim.com
+# SPDX-License-Identifier: Apache-2.0
+#
+
+set -o errexit  # ABORT ON NON-ZERO EXIT STATUS
+set -o pipefail # DON'T HIDE ERRORS WITHIN PIPES
+
+readonly STEP="[\e[1;96mSTEP\e[0m]"
+readonly LINE="\e[1;96m-----\e[0m"
+readonly WARNING="[\e[1;33mWARNING\e[0m]"
+
+main() {
+  readEnv
+  startLaunchee
+}
+
+step() {
+  local message="${1}"
+  echo -e "${STEP} ${LINE} ${message} ${LINE}"
+}
+
+readEnv() {
+  step "Read all env variables"
+  if [[ -f "${HOME}/.zshenv" ]]; then
+    . "${HOME}/.zshenv"
+  fi
+}
+
+startLaunchee() {
+  if [[ ( -z "${DISPLAY}" && -z "${WAYLAND_DISPLAY}" ) || "${HEADLESS}" == true ]]; then
+    startFallbackMode
+  fi
+  step "Start Launchee"
+  if ! launchee; then
+    step "Falling back to Kitty"
+    kitty --title "Oops... Launchee's down - Kitty's got you! (Close to reopen Launchee)"
+  fi
+}
+
+startFallbackMode() {
+  step "Start fallback mode"
+  echo -e "${WARNING} DISPLAY not set: GUI mode disabled"
+  while true; do
+    sleep 1h
+  done
+}
+
+main

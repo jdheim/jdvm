@@ -1,0 +1,28 @@
+name: "Call: Dependency Analyze"
+
+on:
+  workflow_call:
+
+jobs:
+  dependency-analyze:
+    name: "Dependency Analyze"
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: "Prepare"
+        uses: ./.github/actions/prepare
+
+      - name: "Build"
+        working-directory: scripts
+        run: ./build.sh
+
+      - name: "Dependency Analyze"
+        working-directory: scripts
+        run: ./verify.sh --dependency-analyze

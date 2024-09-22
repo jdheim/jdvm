@@ -1,0 +1,35 @@
+name: "Prepare"
+description: "Set up the JDK used by the project with the Maven repository cache"
+
+inputs:
+  generate-workflow-stats:
+    description: "Enables or disables 'Generate Workflow Stats' step"
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: "Extract JDK version"
+      shell: bash
+      run: printf 'JDK_LTS_VERSION=%s\n' "$(grep "jdk-lts.version=" "src/jdvm-resources/src/main/resources/versions.properties" | sed "s/.*=//")" >> "${GITHUB_ENV}"
+
+    - name: "Set up JDK"
+      uses: actions/setup-java@v6
+      with:
+        java-version: ${{ env.JDK_LTS_VERSION }}
+        distribution: temurin
+        cache: maven
+
+    - name: "Generate Workflow Stats"
+      if: ${{ inputs.generate-workflow-stats == 'true' }}
+      shell: bash
+      run: |
+        {
+          echo "### Workflow Stats"
+          echo "- Java **$(java --version | grep -Pom1 'Temurin-\K[^\s]+')**"
+          echo "- Maven **$(./mvnw --batch-mode --version | grep "Apache Maven" | sed "s/.*Maven //;s/ (.*//")**"
+          echo "- Docker Client **$(docker version --format "{{.Client.Version}}")**"
+          echo "- Docker Server **$(docker version --format "{{.Server.Version}}")**"
+          echo "- Docker Buildx **$(docker buildx version | sed "s/.* v//;s/ .*//")**"
+        } >> "${GITHUB_STEP_SUMMARY}"
