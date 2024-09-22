@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!--
+  ~ Copyright 2024 JDHeim.com
+  ~ SPDX-License-Identifier: Apache-2.0
+  -->
+<project name="jdvm-docker">
+    <target name="use-builder">
+        <exec executable="docker" resultproperty="builder.used">
+            <arg value="buildx"/>
+            <arg value="use"/>
+            <arg value="${builder.name}"/>
+        </exec>
+        <condition property="skip.create-builder" else="false">
+            <equals arg1="${builder.used}" arg2="0"/>
+        </condition>
+        <echo>${builder.name} used: ${skip.create-builder}</echo>
+        <echo file="${project.build.directory}/project-properties/builder.properties" message="skip.create-builder=${skip.create-builder}"/>
+    </target>
+</project>

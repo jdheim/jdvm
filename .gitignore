@@ -1,0 +1,12 @@
+# INTELLIJ IDEA
+.idea/*
+!.idea/copyright
+!.idea/scopes
+
+# PROJECT
+target/
+*.versionsBackup
+
+# AGENTS
+.claude/agents/mp-*
+.claude/skills/mp-*

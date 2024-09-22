@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# STARTS FIREFOX WITH PROFILE
+# FIREFOX_PROFILE ENV VARIABLE DEFINES THE DEFAULT PROFILE
+
+#
+# Copyright 2024 JDHeim.com
+# SPDX-License-Identifier: Apache-2.0
+#
+
+readonly INFO="[\e[1;34mINFO\e[0m]"
+
+readonly FIREFOX="/opt/firefox/firefox"
+
+main() {
+  if [[ " $* " != *" -P "* && " $* " != " --profile " ]]; then
+    if [[ " $* " != " -v " && " $* " != " --version " ]]; then
+      echo -e "${INFO} Launching Firefox with \"${FIREFOX_PROFILE}\" profile"
+    fi
+    "${FIREFOX}" -P "${FIREFOX_PROFILE}" "$@"
+  else
+    "${FIREFOX}" "$@"
+  fi
+}
+
+main "$@"

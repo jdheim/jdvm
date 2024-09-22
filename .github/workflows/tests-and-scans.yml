@@ -1,0 +1,33 @@
+name: "Tests & Scans"
+run-name: "${{ github.workflow }} • ${{ github.ref_name }} • ${{ github.event.pull_request.title || github.event.head_commit.message || github.sha }}"
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+concurrency:
+  group: tests-and-scans-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dependency-analyze:
+    name: "Dependency Analyze"
+    uses: jdheim/jdvm/.github/workflows/call-dependency-analyze.yml@main
+    permissions:
+      contents: read
+
+  hadolint:
+    name: "Hadolint"
+    uses: jdheim/jdvm/.github/workflows/call-hadolint.yml@main
+    permissions:
+      contents: read
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  shellcheck:
+    name: "ShellCheck"
+    uses: jdheim/jdvm/.github/workflows/call-shellcheck.yml@main
+    permissions:
+      contents: read
