@@ -20,7 +20,7 @@
     <parent>
         <groupId>com.jdheim</groupId>
         <artifactId>jdvm</artifactId>
-        <version>26.09.1</version>
+        <version>26.12.1</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
 
@@ -52,6 +52,7 @@
                 <targetPath>docker</targetPath>
                 <filtering>true</filtering>
                 <includes>
+                    <include>etc/jdvm-config/sshd.conf</include>
                     <include>etc/jdvm-systemd/service/*.service</include>
                     <include>etc/jdvm-templates/base/env</include>
                     <include>etc/launchee/launchee.yml</include>
