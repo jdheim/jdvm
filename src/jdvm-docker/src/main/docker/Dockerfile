@@ -457,8 +457,9 @@ RUN echo "> Install wget..." \
             ltrace strace \
             nano \
             nemo libgdk-pixbuf2.0-bin \
+            netcat-openbsd \
             nmap \
-            openssh-client sshpass \
+            openssh-client openssh-server sshpass \
             ripgrep \
             shellcheck \
             tcpdump \
@@ -716,6 +717,9 @@ RUN echo "> Install wget..." \
         && ln --symbolic "/etc/jdvm-systemd/service/jdvm-gnome-keyring@.service" "/etc/systemd/system/jdvm-gnome-keyring@.service" \
     && echo "> Setup SSH Agent Service..." \
         && ln --symbolic "/etc/jdvm-systemd/service/jdvm-ssh-agent@.service" "/etc/systemd/system/jdvm-ssh-agent@.service" \
+    && echo "> Setup SSH Server..." \
+        && rm -f "/etc/ssh/ssh_host_"* \
+        && ln --symbolic "/etc/jdvm-config/sshd.conf" "/etc/ssh/sshd_config.d/00-jdvm.conf" \
     && echo "> Setup Launchee Service..." \
         && ln --symbolic "/etc/jdvm-systemd/service/launchee.service" "/etc/systemd/system/launchee.service" \
     && echo "> Make sure everything in /home/${JDVM_USER} belongs to ${JDVM_USER} user..." \
@@ -771,6 +775,10 @@ RUN echo "> Enable Git LFS..." \
     && echo "> Enable SSH Agent Service..." \
         && systemctl enable jdvm-ssh-agent@0.service > /dev/null 2>&1 \
         && systemctl enable jdvm-ssh-agent@${image.user.uid}.service > /dev/null 2>&1 \
+    && echo "> Disable SSH Server (opt-in on startup with SSH_SERVER=true)..." \
+        && systemctl disable ssh.socket > /dev/null 2>&1 \
+        && systemctl mask sshd-keygen.service > /dev/null 2>&1 \
+        && systemctl disable ssh.service > /dev/null 2>&1 \
     && echo "> Enable Launchee Service..." \
         && systemctl enable launchee.service > /dev/null 2>&1
 ARG BUILD_TIMESTAMP

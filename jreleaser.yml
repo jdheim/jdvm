@@ -1,6 +1,6 @@
 project:
   name: "jdvm"
-  version: "26.09.1-ea"
+  version: "26.12.1-ea"
   license: "Apache-2.0"
   versionPattern: "CALVER:YY.0M.MICRO-MODIFIER"
   snapshot:
