@@ -1,0 +1,111 @@
+/*
+ * © 2024-2026 JDHeim.com
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.jdheim.jdvm.testcontainers;
+
+import static com.jdheim.jdvm.testcontainers.constant.TestConstants.IMAGE_USER;
+import static com.jdheim.jdvm.testcontainers.constant.TestConstants.USER_HOME;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.jdheim.jdvm.testcontainers.setup.JDVMSshServerContainer;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
+
+/**
+ * SSH Server Tests
+ */
+@TestMethodOrder(MethodOrderer.MethodName.class)
+class SshServerTest extends JDVMSshServerContainer {
+
+    private static final String HOST_KEYS_DIR = USER_HOME + "/.config/jdvm/ssh-host-keys";
+
+    private static final String TEST_KEY = USER_HOME + "/.ssh/jdvm-test-key";
+
+    private static final String SSH = "ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "
+            + "-o LogLevel=ERROR -o IdentitiesOnly=yes ";
+
+    @Test
+    void testSshServerService() {
+        String isEnabled = getJDVMExecutor().run("systemctl is-enabled ssh.service").exec();
+        assertThat(isEnabled).isEqualTo("enabled");
+
+        String isActive = getJDVMExecutor().run("systemctl is-active ssh.service").exec();
+        assertThat(isActive).isEqualTo("active");
+
+        String subState = getJDVMExecutor().run("systemctl show -p SubState ssh.service").exec();
+        assertThat(subState).isEqualTo("SubState=running");
+
+        String isSocketActive = getJDVMExecutor().run("systemctl is-active ssh.socket").justExec();
+        assertThat(isSocketActive).isEqualTo("inactive");
+    }
+
+    @Test
+    void testSshServerConfig() {
+        String sshdConfig = getJDVMExecutor().run("sudo sshd -T").exec();
+        assertThat(sshdConfig).contains("permitrootlogin no", "passwordauthentication no", "kbdinteractiveauthentication no",
+                        "permitemptypasswords no", "pubkeyauthentication yes", "allowusers " + IMAGE_USER, "maxauthtries 3",
+                        "logingracetime 30", "x11forwarding no", "hostkey " + HOST_KEYS_DIR + "/ssh_host_ed25519_key")
+                .doesNotContain("ssh_host_ecdsa_key", "ssh_host_rsa_key");
+    }
+
+    @Test
+    void testSshHostKey() {
+        String buildTimeHostKeys = getJDVMExecutor().run("find /etc/ssh -maxdepth 1 -name 'ssh_host_*'").justExec();
+        assertThat(buildTimeHostKeys).isEmpty();
+
+        String hostKeysDir = getJDVMExecutor().run("sudo stat -c '%a %U' " + HOST_KEYS_DIR).exec();
+        assertThat(hostKeysDir).isEqualTo("700 root");
+
+        String hostKeys = getJDVMExecutor().run("sudo ls " + HOST_KEYS_DIR).exec();
+        assertThat(hostKeys).isEqualTo("ssh_host_ed25519_key\nssh_host_ed25519_key.pub");
+
+        String privateKey = getJDVMExecutor().run("sudo stat -c '%a %U' " + HOST_KEYS_DIR + "/ssh_host_ed25519_key").exec();
+        assertThat(privateKey).isEqualTo("600 root");
+
+        String publicKey = getJDVMExecutor().run("sudo cut -d ' ' -f 2 " + HOST_KEYS_DIR + "/ssh_host_ed25519_key.pub").exec();
+        String servedKey = getJDVMExecutor().run(
+                "ssh-keyscan -t ed25519 localhost 2>/dev/null | awk '$2 == \"ssh-ed25519\" { print $3 }'").exec();
+        assertThat(servedKey).isNotEmpty().isEqualTo(publicKey);
+    }
+
+    @Test
+    void testAuthorizedKeys() {
+        String authorizedKeys = getJDVMExecutor().run("stat -c '%a %U' " + USER_HOME + "/.ssh/authorized_keys").exec();
+        assertThat(authorizedKeys).isEqualTo("600 " + IMAGE_USER);
+    }
+
+    @Test
+    void testOnlyPublicKeyAuthenticationOffered() {
+        String methods = getJDVMExecutor().run(
+                        SSH + "-v -o PubkeyAuthentication=no localhost true 2>&1" + " | grep -m 1 'Authentications that can continue'")
+                .justExec();
+        assertThat(methods).endsWith("Authentications that can continue: publickey");
+    }
+
+    @Test
+    void testPublicKeyLogin() {
+        getJDVMExecutor().run(
+                        "ssh-keygen -q -t ed25519 -N '' -f " + TEST_KEY + " && cat " + TEST_KEY + ".pub >> ~/.ssh/authorized_keys")
+                .exec();
+
+        String user = getJDVMExecutor().run(SSH + "-i " + TEST_KEY + " " + IMAGE_USER + "@localhost whoami").exec();
+        assertThat(user).isEqualTo(IMAGE_USER);
+
+        getJDVMExecutor().run(SSH + "-i " + TEST_KEY + " root@localhost true").execShouldFail();
+    }
+
+}

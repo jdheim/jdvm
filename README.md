@@ -324,6 +324,7 @@ On JDVM there are some [useful scripts](src/jdvm-docker/src/main/docker/scripts)
 
 * [Accessing application in a Windows browser](docs/accessing-application-in-a-windows-browser.md)
 * [Certificate Setup](docs/certificate.md)
+* [SSH Setup: connecting from another computer (e.g. JetBrains Gateway)](docs/ssh.md)
 * [Verifying Provenance and SBOM Attestations](docs/provenance-and-sbom.md)
 
 ## 🏗️ How to build image locally?

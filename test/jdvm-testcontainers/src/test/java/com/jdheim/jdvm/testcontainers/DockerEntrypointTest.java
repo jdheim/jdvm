@@ -44,7 +44,9 @@ class DockerEntrypointTest extends JDVMContainer {
                 .contains("[INFO] Running /docker-entrypoint.d/07-init-oh-my-zsh.sh")
                 .contains("[INFO] Running /docker-entrypoint.d/08-init-jmeter.sh")
                 .contains("[INFO] Running /docker-entrypoint.d/09-save-docker-env-variables.sh")
-                .doesNotContain("[INFO] Running /docker-entrypoint.d/10")
+                .contains("[INFO] Running /docker-entrypoint.d/10-root-setup-ssh-server.sh")
+                .doesNotContain("Enable SSH Server...")
+                .doesNotContain("[INFO] Running /docker-entrypoint.d/11")
                 .contains("[SUCCESS] Initialization complete")
                 .doesNotContain("[STEP] ----- Start systemd -----");
     }

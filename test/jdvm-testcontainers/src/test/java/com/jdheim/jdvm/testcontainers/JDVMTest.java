@@ -149,6 +149,20 @@ class JDVMTest extends JDVMContainer {
     }
 
     @Test
+    void testSshServerDisabledByDefault() {
+        String isEnabled = getJDVMExecutor().run("systemctl is-enabled ssh.service").justExec();
+        assertThat(isEnabled).isEqualTo("disabled");
+
+        String isActive = getJDVMExecutor().run("systemctl is-active ssh.service ssh.socket").justExec();
+        assertThat(isActive).isEqualTo("inactive\ninactive");
+
+        String buildTimeHostKeys = getJDVMExecutor().run("find /etc/ssh -maxdepth 1 -name 'ssh_host_*'").justExec();
+        assertThat(buildTimeHostKeys).isEmpty();
+
+        getJDVMExecutor().run("sudo test -e " + USER_HOME + "/.config/jdvm/ssh-host-keys").execShouldFail();
+    }
+
+    @Test
     void testLauncheeService() {
         String isActive = getJDVMExecutor().run("systemctl is-active launchee.service").exec();
         assertThat(isActive).isEqualTo("active");
@@ -184,7 +198,8 @@ class JDVMTest extends JDVMContainer {
     @Test
     void testJdvmConfig() {
         CharSequence[] files = new CharSequence[]{
-                "betterfox-policies.json", "betterfox-user.js", "docker-daemon.json", "kitty.conf", "tealdeer-config.toml"
+                "betterfox-policies.json", "betterfox-user.js", "docker-daemon.json", "kitty.conf", "sshd.conf",
+                "tealdeer-config.toml"
         };
         String jdvmConfigDir = getJDVMExecutor().ls("/etc/jdvm-config").exec();
         assertThat(jdvmConfigDir).contains(files).hasLineCount(files.length);

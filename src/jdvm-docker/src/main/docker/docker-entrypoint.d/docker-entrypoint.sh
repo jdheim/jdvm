@@ -47,7 +47,11 @@ init() {
       if [[ -x "${file}" ]]; then
         echo -e "${INFO} Running ${file}"
         if [[ "${file}" == *-root-* ]]; then
-          "${file}"
+          if [[ "${EUID}" -eq 0 ]]; then
+            "${file}"
+          else
+            sudo -E "${file}"
+          fi
         elif [[ "${file}" == *-docker-env-* ]]; then
           sudo -E -u "${JDVM_USER}" bash "${file}"
         else
