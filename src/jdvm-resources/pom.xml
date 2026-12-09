@@ -4,16 +4,17 @@
   ~ SPDX-License-Identifier: Apache-2.0
   -->
 <project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <groupId>com.jdheim</groupId>
         <artifactId>jdvm</artifactId>
-        <version>26.12.1</version>
+        <version>26.12.2</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
 
     <artifactId>jdvm-resources</artifactId>
+    <packaging>pom</packaging>
 
     <build>
         <resources>
@@ -50,14 +51,16 @@
                     <execution>
                         <id>read-project-properties</id>
                         <phase>prepare-package</phase>
-                        <goals>
-                            <goal>read-project-properties</goal>
-                        </goals>
                         <configuration>
-                            <files>
+                            <files combine.self="override">
                                 <file>${project.build.directory}/project-properties/buildx.properties</file>
                             </files>
                         </configuration>
+                    </execution>
+                    <execution>
+                        <!-- Inherited from the "ea" profile, not needed in this module -->
+                        <id>read-project-ea-properties</id>
+                        <phase>none</phase>
                     </execution>
                 </executions>
             </plugin>

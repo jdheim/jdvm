@@ -4,6 +4,8 @@
 
 # JDVM
 alias clear="tput reset"
+ldirs() { du -h . 2>/dev/null | sort -hr | head -n "${1:-30}"; }
+lfiles() { find . -type f -printf "%b\t%p\n" 2>/dev/null | sort -nr | head -n "${1:-30}" | numfmt --field=1 --from-unit=512 --to=iec; }
 alias wget="wget --hsts-file ~/.cache/wget-hsts"
 
 # GIT

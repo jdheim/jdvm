@@ -358,13 +358,13 @@ ENV DEBCONF_NOWARNINGS=yes \
 LABEL org.opencontainers.image.authors="https://github.com/${repo.owner}" \
       org.opencontainers.image.vendor="${repo.owner}" \
       org.opencontainers.image.title="${image.namespace}/${image.name}" \
-      org.opencontainers.image.description="JDVM - A Virtual Machine for Java Developers, powered by Docker, available on Windows and Linux" \
+      org.opencontainers.image.description="JDVM - Ubuntu-based Virtual Machine for Java Developers, powered by Docker, for Windows and Linux" \
       org.opencontainers.image.ref.name="${image.name}" \
       org.opencontainers.image.version="v${image.version}" \
       org.opencontainers.image.source="https://github.com/${repo.owner}/${image.name}" \
       org.opencontainers.image.url="https://hub.docker.com/r/${image.namespace}/${image.name}" \
       org.opencontainers.image.licenses="Apache-2.0 AND LicenseRef-ThirdParty" \
-      org.opencontainers.image.revision="${git.revision}"
+      org.opencontainers.image.revision="${git.commit.id.full}"
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN echo "> Install wget..." \
         && apt-get -qq update \
@@ -495,8 +495,8 @@ RUN echo "> Install wget..." \
             "/tmp/vhs.deb" \
             > /dev/null 2>&1 \
     && echo "> Install packages from custom repositories - Git..." \
-        && wget -nv -O "/tmp/git.deb" "https://launchpad.net/~git-core/+archive/ubuntu/ppa/+files/git_${git.version}-0ppa${git.ppa.revision}~ubuntu${ubuntu.version}.${git.build.revision}_amd64.deb" \
-        && wget -nv -O "/tmp/git-man.deb" "https://launchpad.net/~git-core/+archive/ubuntu/ppa/+files/git-man_${git.version}-0ppa${git.ppa.revision}~ubuntu${ubuntu.version}.${git.build.revision}_all.deb" \
+        && wget -nv -O "/tmp/git.deb" "https://ppa.launchpadcontent.net/git-core/ppa/ubuntu/pool/main/g/git/git_${git.version}-0ppa${git.ppa.revision}~ubuntu${ubuntu.version}.${git.build.revision}_amd64.deb" \
+        && wget -nv -O "/tmp/git-man.deb" "https://ppa.launchpadcontent.net/git-core/ppa/ubuntu/pool/main/g/git/git-man_${git.version}-0ppa${git.ppa.revision}~ubuntu${ubuntu.version}.${git.build.revision}_all.deb" \
         && apt-get -qq install --no-install-recommends \
             "/tmp/git.deb" \
             "/tmp/git-man.deb" \
@@ -507,8 +507,8 @@ RUN echo "> Install wget..." \
         && wget -nv -O "/tmp/docker-ce-cli.deb" "https://download.docker.com/linux/ubuntu/dists/${ubuntu.codename}/pool/stable/amd64/docker-ce-cli_${docker.version}-${docker.ppa.revision}~ubuntu.${ubuntu.version}~${ubuntu.codename}_amd64.deb" \
         && wget -nv -O "/tmp/docker-buildx-plugin.deb" "https://download.docker.com/linux/ubuntu/dists/${ubuntu.codename}/pool/stable/amd64/docker-buildx-plugin_${docker-buildx.version}-${docker-buildx.ppa.revision}~ubuntu.${ubuntu.version}~${ubuntu.codename}_amd64.deb" \
         && wget -nv -O "/tmp/docker-compose-plugin.deb" "https://download.docker.com/linux/ubuntu/dists/${ubuntu.codename}/pool/stable/amd64/docker-compose-plugin_${docker-compose.version}-${docker-compose.ppa.revision}~ubuntu.${ubuntu.version}~${ubuntu.codename}_amd64.deb" \
-        && wget -nv -O "/tmp/docker-secrets-engine.deb" "https://download.docker.com/linux/ubuntu/dists/resolute/pool/stable/amd64/docker-secrets-engine_${docker-pass.version}~ubuntu.${ubuntu.version}~${ubuntu.codename}_amd64.deb" \
-        && wget -nv -O "/tmp/docker-secrets-engine-plugins.deb" "https://download.docker.com/linux/ubuntu/dists/resolute/pool/stable/amd64/docker-secrets-engine-plugins_${docker-pass.version}~ubuntu.${ubuntu.version}~${ubuntu.codename}_amd64.deb" \
+        && wget -nv -O "/tmp/docker-secrets-engine.deb" "https://download.docker.com/linux/ubuntu/dists/${ubuntu.codename}/pool/stable/amd64/docker-secrets-engine_${docker-pass.version}~ubuntu.${ubuntu.version}~${ubuntu.codename}_amd64.deb" \
+        && wget -nv -O "/tmp/docker-secrets-engine-plugins.deb" "https://download.docker.com/linux/ubuntu/dists/${ubuntu.codename}/pool/stable/amd64/docker-secrets-engine-plugins_${docker-pass.version}~ubuntu.${ubuntu.version}~${ubuntu.codename}_amd64.deb" \
         && apt-get -qq install --no-install-recommends \
             "/tmp/containerd.deb" \
             "/tmp/docker-ce.deb" \
@@ -519,8 +519,8 @@ RUN echo "> Install wget..." \
             "/tmp/docker-secrets-engine-plugins.deb" \
             > /dev/null 2>&1 \
     && echo "> Install packages from custom repositories - Ansible..." \
-        && wget -nv -O "/tmp/ansible.deb" "https://launchpad.net/~ansible/+archive/ubuntu/ansible/+files/ansible_${ansible.version}-1ppa~${ubuntu.codename}_all.deb" \
-        && wget -nv -O "/tmp/ansible-core.deb" "https://launchpad.net/~ansible/+archive/ubuntu/ansible/+files/ansible-core_${ansible-core.version}-1ppa~${ubuntu.codename}_all.deb" \
+        && wget -nv -O "/tmp/ansible.deb" "https://ppa.launchpadcontent.net/ansible/ansible/ubuntu/pool/main/a/ansible/ansible_${ansible.version}-1ppa~${ubuntu.codename}_all.deb" \
+        && wget -nv -O "/tmp/ansible-core.deb" "https://ppa.launchpadcontent.net/ansible/ansible/ubuntu/pool/main/a/ansible-core/ansible-core_${ansible-core.version}-1ppa~${ubuntu.codename}_all.deb" \
         && apt-get -qq install --no-install-recommends \
             "/tmp/ansible.deb" \
             "/tmp/ansible-core.deb" \
@@ -725,11 +725,11 @@ RUN echo "> Install wget..." \
         && apt-get -qq autoremove --purge \
         && apt-get -qq clean \
         && find "/root/.cache" -mindepth 1 -maxdepth 1 -not -name "gitstatus" -exec rm -r {} + \
+        && find "/run" -mindepth 1 -maxdepth 1 -exec rm -rf {} + \
         && find "/var/cache" -mindepth 1 -maxdepth 1 -not -name "fontconfig" -exec rm -r {} + \
         && rm -rf "/root/.launchpadlib" \
             "/root/.ssh" \
             "/root/.wget-hsts" \
-            "/run"/* \
             "/tmp"/* \
             "/usr/local/share/.cache"/* \
             "/usr/share/doc"/* \

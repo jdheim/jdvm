@@ -1,0 +1,23 @@
+name: "PR: Scan"
+run-name: "${{ github.workflow }} • ${{ github.ref_name }} • ${{ github.event.pull_request.title || github.event.head_commit.message || github.sha }}"
+
+on:
+  pull_request:
+    branches: [ main ]
+
+concurrency:
+  group: pr-scan-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dependency-analyze:
+    name: "Dependency Analyze"
+    uses: jdheim/jdvm/.github/workflows/call-dependency-analyze.yml@main
+    permissions:
+      contents: read
+
+  shellcheck:
+    name: "ShellCheck"
+    uses: jdheim/jdvm/.github/workflows/call-shellcheck.yml@main
+    permissions:
+      contents: read

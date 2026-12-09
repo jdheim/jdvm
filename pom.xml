@@ -4,50 +4,94 @@
   ~ SPDX-License-Identifier: Apache-2.0
   -->
 <project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://maven.apache.org/POM/4.0.0"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd"
+         child.project.url.inherit.append.path="false">
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.jdheim</groupId>
     <artifactId>jdvm</artifactId>
-    <version>26.12.1</version>
+    <version>26.12.2</version>
     <packaging>pom</packaging>
+
+    <name>JDVM</name>
+    <description>Ubuntu-based Virtual Machine for Java Developers, powered by Docker, for Windows and Linux</description>
+    <url>https://github.com/jdheim/jdvm</url>
+    <inceptionYear>2024</inceptionYear>
+
+    <organization>
+        <name>JDHeim.com</name>
+        <url>https://github.com/jdheim</url>
+    </organization>
+
+    <licenses>
+        <license>
+            <name>Apache-2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>p-marcin</id>
+            <name>Marcin P.</name>
+        </developer>
+    </developers>
+
+    <scm child.scm.connection.inherit.append.path="false"
+         child.scm.developerConnection.inherit.append.path="false"
+         child.scm.url.inherit.append.path="false">
+        <connection>scm:git:https://github.com/jdheim/jdvm.git</connection>
+        <developerConnection>scm:git:https://github.com/jdheim/jdvm.git</developerConnection>
+        <url>https://github.com/jdheim/jdvm</url>
+    </scm>
+
+    <issueManagement>
+        <system>GitHub</system>
+        <url>https://github.com/jdheim/jdvm/issues</url>
+    </issueManagement>
 
     <properties>
         <!-- Project -->
-        <maven.compiler.source>25</maven.compiler.source>
-        <maven.compiler.target>${maven.compiler.source}</maven.compiler.target>
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>${project.build.sourceEncoding}</project.reporting.outputEncoding>
+        <project.build.outputTimestamp>2026-12-09T17:20:27Z</project.build.outputTimestamp>
 
         <!-- Enforce Dependencies -->
+        <enforce-java.version>${maven.compiler.release}</enforce-java.version>
         <enforce-maven.version>3.10.2</enforce-maven.version>
-        <enforce-java.version>${maven.compiler.source}</enforce-java.version>
 
         <!-- Dependencies -->
         <commons-lang3.version>3.22.0</commons-lang3.version>
         <assertj-core.version>3.27.7</assertj-core.version>
-        <slf4j-simple.version>2.0.20</slf4j-simple.version>
-        <junit-jupiter.version>6.1.3</junit-jupiter.version>
+        <slf4j.version>2.0.20</slf4j.version>
+        <junit-bom.version>6.1.3</junit-bom.version>
         <testcontainers-bom.version>2.0.5</testcontainers-bom.version>
 
         <!-- Maven Plugins -->
+        <exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
+        <git-commit-id-maven-plugin.version>10.0.2</git-commit-id-maven-plugin.version>
         <maven-antrun-plugin.version>3.2.0</maven-antrun-plugin.version>
         <maven-assembly-plugin.version>3.8.0</maven-assembly-plugin.version>
+        <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
+        <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
         <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
+        <maven-deploy-plugin.version>3.2.0</maven-deploy-plugin.version>
         <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
         <maven-install-plugin.version>3.2.0</maven-install-plugin.version>
         <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
         <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
+        <maven-site-plugin.version>3.22.0</maven-site-plugin.version>
         <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
-
-        <!-- Other Plugins -->
-        <exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
+        <maven-wrapper-plugin.version>3.3.4</maven-wrapper-plugin.version>
         <properties-maven-plugin.version>1.5.0</properties-maven-plugin.version>
         <versions-maven-plugin.version>2.26.0</versions-maven-plugin.version>
     </properties>
 
     <modules>
-        <module>src/jdvm-docker</module>
         <module>src/jdvm-resources</module>
+        <module>src/jdvm-docker</module>
 
         <module>test/jdvm-testcontainers</module>
     </modules>
@@ -59,7 +103,7 @@
                 <artifactId>jdvm-resources</artifactId>
                 <classifier>project-properties</classifier>
                 <type>zip</type>
-                <version>${project.parent.version}</version>
+                <version>${project.version}</version>
             </dependency>
 
             <dependency>
@@ -72,19 +116,23 @@
                 <groupId>org.assertj</groupId>
                 <artifactId>assertj-core</artifactId>
                 <version>${assertj-core.version}</version>
-                <scope>test</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-api</artifactId>
+                <version>${slf4j.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.slf4j</groupId>
                 <artifactId>slf4j-simple</artifactId>
-                <version>${slf4j-simple.version}</version>
-                <scope>test</scope>
+                <version>${slf4j.version}</version>
             </dependency>
             <dependency>
-                <groupId>org.junit.jupiter</groupId>
-                <artifactId>junit-jupiter</artifactId>
-                <version>${junit-jupiter.version}</version>
-                <scope>test</scope>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>${junit-bom.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
             </dependency>
             <dependency>
                 <groupId>org.testcontainers</groupId>
@@ -100,6 +148,11 @@
         <pluginManagement>
             <plugins>
                 <plugin>
+                    <groupId>io.github.git-commit-id</groupId>
+                    <artifactId>git-commit-id-maven-plugin</artifactId>
+                    <version>${git-commit-id-maven-plugin.version}</version>
+                </plugin>
+                <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-antrun-plugin</artifactId>
                     <version>${maven-antrun-plugin.version}</version>
@@ -111,8 +164,61 @@
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-clean-plugin</artifactId>
+                    <version>${maven-clean-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${maven-compiler-plugin.version}</version>
+                    <configuration>
+                        <failOnWarning>true</failOnWarning>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-dependency-plugin</artifactId>
                     <version>${maven-dependency-plugin.version}</version>
+                    <configuration>
+                        <ignoredUnusedDeclaredDependencies>
+                            <!-- Unpacked by the unpack-project-properties execution, not used on the classpath -->
+                            <ignoredUnusedDeclaredDependency>com.jdheim:jdvm-resources</ignoredUnusedDeclaredDependency>
+                            <!-- Aggregator of junit-jupiter-api, junit-jupiter-params and junit-jupiter-engine -->
+                            <ignoredUnusedDeclaredDependency>org.junit.jupiter:junit-jupiter</ignoredUnusedDeclaredDependency>
+                        </ignoredUnusedDeclaredDependencies>
+                        <!-- Docker client API provided by Testcontainers, its version follows Testcontainers -->
+                        <ignoredUsedUndeclaredDependencies>
+                            <ignoredUsedUndeclaredDependency>com.github.docker-java:docker-java-api</ignoredUsedUndeclaredDependency>
+                        </ignoredUsedUndeclaredDependencies>
+                        <ignoredNonTestScopedDependencies>
+                            <ignoredNonTestScopedDependency>com.github.docker-java:docker-java-api</ignoredNonTestScopedDependency>
+                        </ignoredNonTestScopedDependencies>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <id>unpack-project-properties</id>
+                            <phase>initialize</phase>
+                            <goals>
+                                <goal>unpack</goal>
+                            </goals>
+                            <configuration>
+                                <artifactItems>
+                                    <artifactItem>
+                                        <groupId>com.jdheim</groupId>
+                                        <artifactId>jdvm-resources</artifactId>
+                                        <classifier>project-properties</classifier>
+                                        <type>zip</type>
+                                        <outputDirectory>${project.build.directory}</outputDirectory>
+                                    </artifactItem>
+                                </artifactItems>
+                            </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-deploy-plugin</artifactId>
+                    <version>${maven-deploy-plugin.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
@@ -139,8 +245,18 @@
                 </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-site-plugin</artifactId>
+                    <version>${maven-site-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-surefire-plugin</artifactId>
                     <version>${maven-surefire-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-wrapper-plugin</artifactId>
+                    <version>${maven-wrapper-plugin.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
@@ -151,6 +267,21 @@
                     <groupId>org.codehaus.mojo</groupId>
                     <artifactId>properties-maven-plugin</artifactId>
                     <version>${properties-maven-plugin.version}</version>
+                    <executions>
+                        <execution>
+                            <id>read-project-properties</id>
+                            <phase>initialize</phase>
+                            <goals>
+                                <goal>read-project-properties</goal>
+                            </goals>
+                            <configuration>
+                                <files>
+                                    <file>${project.build.directory}/project-properties/buildx.properties</file>
+                                    <file>${project.build.directory}/project-properties/versions.properties</file>
+                                </files>
+                            </configuration>
+                        </execution>
+                    </executions>
                 </plugin>
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>
@@ -165,7 +296,7 @@
                 <artifactId>maven-enforcer-plugin</artifactId>
                 <executions>
                     <execution>
-                        <id>enforce-maven</id>
+                        <id>enforce-rules</id>
                         <goals>
                             <goal>enforce</goal>
                         </goals>
@@ -174,6 +305,10 @@
                                 <requireMavenVersion>
                                     <version>${enforce-maven.version}</version>
                                 </requireMavenVersion>
+                                <requirePluginVersions/>
+                                <banDuplicatePomDependencyVersions/>
+                                <dependencyConvergence/>
+                                <requireUpperBoundDeps/>
                             </rules>
                         </configuration>
                     </execution>
@@ -181,5 +316,35 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <id>ea</id>
+            <build>
+                <pluginManagement>
+                    <plugins>
+                        <plugin>
+                            <groupId>org.codehaus.mojo</groupId>
+                            <artifactId>properties-maven-plugin</artifactId>
+                            <executions>
+                                <execution>
+                                    <id>read-project-ea-properties</id>
+                                    <phase>initialize</phase>
+                                    <goals>
+                                        <goal>read-project-properties</goal>
+                                    </goals>
+                                    <configuration>
+                                        <files>
+                                            <file>${project.build.directory}/project-properties/buildx-ea.properties</file>
+                                        </files>
+                                    </configuration>
+                                </execution>
+                            </executions>
+                        </plugin>
+                    </plugins>
+                </pluginManagement>
+            </build>
+        </profile>
+    </profiles>
 
 </project>

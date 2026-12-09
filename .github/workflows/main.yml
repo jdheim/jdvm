@@ -2,48 +2,44 @@ name: Build, Test and Push Image
 
 on: workflow_dispatch
 
+concurrency:
+  group: main-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   main:
     name: Build, Test and Push Image
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       attestations: write
+      checks: write
       contents: write
       id-token: write
     steps:
       - name: Prune Docker
         run: docker system prune --all --volumes --force
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare
+        uses: ./.github/actions/prepare
+        with:
+          generate-workflow-stats: "true"
       - name: Process Resources
         run: ./mvnw clean process-resources --batch-mode -pl src/jdvm-resources
       - name: Extract properties
         run: |
-          echo "JDK_LTS_VERSION=$(grep "jdk-lts.version=" "src/jdvm-resources/target/project-properties/versions.properties" | sed "s/.*=//")" >> ${GITHUB_ENV}
           echo "IMAGE_NAMESPACE=$(grep "image.namespace=" "src/jdvm-resources/target/project-properties/buildx.properties" | sed "s/.*=//")" >> ${GITHUB_ENV}
           echo "IMAGE_NAME=$(grep "image.name=" "src/jdvm-resources/target/project-properties/buildx.properties" | sed "s/.*=//")" >> ${GITHUB_ENV}
           echo "IMAGE_VERSION=$(grep "image.version=" "src/jdvm-resources/target/project-properties/buildx.properties" | sed "s/.*=//")" >> ${GITHUB_ENV}
-      - name: Set up JDK
-        uses: actions/setup-java@v6
-        with:
-          java-version: ${{ env.JDK_LTS_VERSION }}
-          distribution: temurin
-          cache: maven
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
         id: setup-docker-buildx
-      - name: Generate Workflow Stats
-        run: |
-          echo "### Workflow Stats" >> ${GITHUB_STEP_SUMMARY}
-          echo "- Java **$(java --version | grep -Pom1 'Temurin-\K[^\s]+')**" >> ${GITHUB_STEP_SUMMARY}
-          echo "- Maven **$(./mvnw --batch-mode --version | grep "Apache Maven" | sed "s/.*Maven //;s/ (.*//")**" >> ${GITHUB_STEP_SUMMARY}
-          echo "- Docker Client **$(docker version --format "{{.Client.Version}}")**" >> ${GITHUB_STEP_SUMMARY}
-          echo "- Docker Server **$(docker version --format "{{.Server.Version}}")**" >> ${GITHUB_STEP_SUMMARY}
-          echo "- Docker Buildx **$(docker buildx version | sed "s/.* v//;s/ .*//")**" >> ${GITHUB_STEP_SUMMARY}
       - name: Log in to DockerHub
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
@@ -55,6 +51,19 @@ jobs:
         run: |
           ./mvnw clean install --batch-mode -Pea,integration-tests,prepare-release -pl 'test/jdvm-testcontainers'
           df -h | grep -A 1 "Filesystem"; docker system df
+      - name: Test Report
+        if: ${{ !cancelled() }}
+        uses: dorny/test-reporter@v3
+        with:
+          name: "Test"
+          path: "test/jdvm-testcontainers/target/surefire-reports/TEST-*.xml"
+          reporter: java-junit
+      - name: Upload Test Reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports
+          path: test/jdvm-testcontainers/target/surefire-reports/
       - name: Remove EA Image from local repository
         run: |
           docker image rm ${IMAGE_NAMESPACE}/${IMAGE_NAME}:${IMAGE_VERSION}-ea
@@ -78,7 +87,7 @@ jobs:
           digest=$(docker buildx imagetools inspect ${IMAGE_NAMESPACE}/${IMAGE_NAME}:${IMAGE_VERSION} --format "{{ json .Manifest.Digest }}" | jq -r)
           echo "DIGEST=${digest}" >> ${GITHUB_OUTPUT}
       - name: Attest Provenance of Image
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest@v4
         with:
           subject-name: index.docker.io/${{ env.IMAGE_NAMESPACE }}/${{ env.IMAGE_NAME }}
           subject-digest: ${{ steps.digest.outputs.DIGEST }}
@@ -95,7 +104,7 @@ jobs:
           setup-java: false
       - name: Upload JReleaser output
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jreleaser-release
           path: |

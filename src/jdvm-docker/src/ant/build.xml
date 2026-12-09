@@ -4,22 +4,6 @@
   ~ SPDX-License-Identifier: Apache-2.0
   -->
 <project name="jdvm-docker">
-    <target name="set-git-revision-property">
-        <exec executable="git" outputproperty="git.revision" failifexecutionfails="false">
-            <arg value="rev-parse"/>
-            <arg value="HEAD"/>
-        </exec>
-        <condition property="git.revision" value="${git.revision}">
-            <isset property="git.revision"/>
-        </condition>
-        <condition property="git.revision" value="unknown">
-            <not>
-                <isset property="git.revision"/>
-            </not>
-        </condition>
-        <echo>Git Revision: ${git.revision}</echo>
-        <echo file="${project.build.directory}/project-properties/git.properties" message="git.revision=${git.revision}"/>
-    </target>
     <target name="use-builder">
         <exec executable="docker" resultproperty="builder.used">
             <arg value="buildx"/>

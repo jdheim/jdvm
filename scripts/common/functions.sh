@@ -2,28 +2,18 @@
 # COMMON FUNCTIONS
 
 #
-# © 2024-2026 JDHeim.com
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     https://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+# Copyright 2024 JDHeim.com
+# SPDX-License-Identifier: Apache-2.0
 #
 
 set -o errexit  # ABORT ON NON-ZERO EXIT STATUS
 set -o nounset  # TREAT UNSET VARIABLES AS AN ERROR AND EXIT
 set -o pipefail # DON'T HIDE ERRORS WITHIN PIPES
 
-readonly INFO="[\e[1;34mINFO\e[0m]"
-readonly WARNING="[\e[1;33mWARNING\e[0m]"
-readonly ERROR="[\e[1;31mERROR\e[0m]"
+if [[ -n "${FUNCTIONS_LOADED:-}" ]]; then
+  return 0
+fi
+declare -r FUNCTIONS_LOADED="true"
 
 # Common constants
 declare -rx EDITOR="idea --wait"
@@ -34,80 +24,130 @@ SCRIPTS_DIR="$(cd -- "${COMMON_SCRIPTS_DIR}/.." && pwd)"
 PROJECT_DIR="$(cd -- "${SCRIPTS_DIR}/.." && pwd)"
 declare -rx COMMON_SCRIPTS_DIR SCRIPTS_DIR PROJECT_DIR
 
+# Terminal colors
+if [[ -t 1 ]]; then
+  declare -rx CYAN=$'\e[1;96m'
+  declare -rx BLUE=$'\e[1;34m'
+  declare -rx GREEN=$'\e[1;32m'
+  declare -rx YELLOW=$'\e[1;33m'
+  declare -rx YELLOW_DARK=$'\e[0;33m'
+  declare -rx RED=$'\e[1;31m'
+  declare -rx BOLD=$'\e[1m'
+  declare -rx RESET=$'\e[0m'
+else
+  declare -rx CYAN=""
+  declare -rx BLUE=""
+  declare -rx GREEN=""
+  declare -rx YELLOW=""
+  declare -rx YELLOW_DARK=""
+  declare -rx RED=""
+  declare -rx BOLD=""
+  declare -rx RESET=""
+fi
+
 # General functions
 
-## step "Message"
 step() {
-  local step="[\e[1;96mSTEP\e[0m]"
-  local line="\e[1;96m-----\e[0m"
-  local message="${1}"
-  echo -e "${step} ${line} ${message} ${line}"
+  log "STEP" "${CYAN}" "${BOLD}${1}${RESET}"
 }
 
-## run command --argument
+info() {
+  log "INFO" "${BLUE}" "${1}"
+}
+
+warn() {
+  log "WARN" "${YELLOW}" "${1}"
+}
+
+error() {
+  log "ERROR" "${RED}" "${1}"
+}
+
 run() {
-	echo -e "${INFO} \e[1m$\e[0m $*"; "$@"
+	logCommand "$@"; "$@"
 }
 
-getProjectVersion() {
-  yq -r ".project.version" "jreleaser.yml" | sed "s/-.*//"
+runQuiet() {
+  logCommand "$@"; "$@" >/dev/null
 }
 
-getProjectModules() {
-  xmlstarlet sel -N "n=http://maven.apache.org/POM/4.0.0" -t -v "/n:project/n:modules/n:module" "pom.xml"
+runSilent() {
+  logCommand "$@"; "$@" &>/dev/null
 }
 
-## updatePropertyInXmlFile "pom.xml" "n=http://maven.apache.org/POM/4.0.0" "/n:project/n:version" "0.0.1"
-updatePropertyInXmlFile() {
-  local file="${1}"
-  local namespace="${2}"
-  local propertyName="${3}"
-  local propertyValue="${4}"
-  local oldValue
-  oldValue=$(xmlstarlet sel -N "${namespace}" -t -v "${propertyName}" "${file}")
-  if [[ "${oldValue}" != "${propertyValue}" ]]; then
-    echo -e "${INFO} Updating ${file}: ${oldValue} -> ${propertyValue}"
-    xmlstarlet ed --inplace -P -N "${namespace}" -u "${propertyName}" -v "${propertyValue}" "${file}"
-    isUpdated=true
+logCommand() {
+  local formattedCmd
+  formattedCmd="$(printf '%q ' "$@")"
+  log "CMD" "${BLUE}" "${formattedCmd}"
+}
+
+log() {
+  local logLevel="${1}"
+  local logLevelColor="${2}"
+  local logMessage="${3}"
+  local logSymbol="[${logLevelColor}${logLevel}${RESET}]"
+  if [[ "${logLevel}" == "STEP" ]]; then
+    local stepSeparator="${CYAN}===${RESET}"
+    printf '%b %b %s %b\n' "${logSymbol}" "${stepSeparator}" "${logMessage}" "${stepSeparator}" >&2
+  else
+    printf '%b %s\n' "${logSymbol}" "${logMessage}" >&2
   fi
 }
 
-## updatePropertyInJsonFile "src/wails.json" ".info.productVersion" "0.0.1"
-updatePropertyInJsonFile() {
+trim() {
+  local string="${1}"
+  string="${string#"${string%%[![:space:]]*}"}"
+  string="${string%"${string##*[![:space:]]}"}"
+  printf '%s\n' "${string}"
+}
+
+mvnw() {
+  (
+    cd "${PROJECT_DIR}"
+    ./mvnw "$@"
+  )
+}
+
+xmlProperty() {
+  local propertyName="<${1}>"
+  local xmlFile="${2}"
+  grep -m 1 "${propertyName}" "${xmlFile}" | awk -F'[<>]' '{print $3}'
+}
+
+updatePropertyInXmlFile() {
   local file="${1}"
   local propertyName="${2}"
   local propertyValue="${3}"
   local oldValue
-  oldValue=$(jq -r "${propertyName}" "${file}")
-  if [[ "${oldValue}" != "${propertyValue}" ]]; then
-    echo -e "${INFO} Updating ${file}: ${oldValue} -> ${propertyValue}"
-    local tmpFile
-    tmpFile=$(mktemp)
-    cp "${file}" "${tmpFile}" && \
-      jq "${propertyName} = \"${propertyValue}\"" "${tmpFile}" > "${file}" && \
-      rm "${tmpFile}"
-    isUpdated=true
+  oldValue=$(sed -n "s|.*<${propertyName}>\(.*\)</${propertyName}>.*|\1|p" "${file}")
+  if [[ -n "${oldValue}" && "${oldValue}" != "${propertyValue}" ]]; then
+    info "Updating ${file}: ${oldValue} -> ${propertyValue}"
+    sed -i "s|<${propertyName}>[^<]*</${propertyName}>|<${propertyName}>${propertyValue}</${propertyName}>|" "${file}"
   fi
 }
 
-## updateCopyrightInFile "README.md"
-updateCopyrightInFile() {
-  local file="${1}"
-  local oldValue newValue
-  copyrightsStartYear="$(grep -E "© [0-9]{4}-[0-9]{4} JDHeim.com" "${file}" | sed -E 's/.*([0-9]{4})-.*/\1/')"
-  oldValue="$(grep -E "© [0-9]{4}-[0-9]{4} JDHeim.com" "${file}" | sed -E 's/.*-([0-9]{4}).*/\1/')"
-  newValue="$(date +%Y)"
-  if [[ "${oldValue}" != "${newValue}" ]]; then
-    echo -e "${INFO} Updating ${file}: ${copyrightsStartYear}-${oldValue} -> ${copyrightsStartYear}-${newValue}"
-    sed -i "s/\(©\).*\(JDHeim.com\)/\1 ${copyrightsStartYear}-${newValue} \2/" "${file}"
-    isUpdated=true
+# General validations
+
+requireFile() {
+  local path="${1}"
+  if [[ ! -f "${path}" ]]; then
+    error "The \"${path}\" file does not exist"
+    exit 1
   fi
 }
 
-## findAndUpdateCopyright "*.md"
-findAndUpdateCopyright() {
-  local name="${1}"
-  for file in $(grep -ERil --include="${name}" --exclude-dir={target} "© [0-9]{4}-[0-9]{4} JDHeim.com"); do
-    updateCopyrightInFile "${file}"
-  done
+requireDir() {
+  local path="${1}"
+  if [[ ! -d "${path}" ]]; then
+    error "The \"${path}\" directory does not exist"
+    exit 1
+  fi
+}
+
+requireCommand() {
+  local command="${1}"
+  if ! command -v "${1}" &>/dev/null; then
+    error "The \"${command}\" command not found"
+    exit 1
+  fi
 }

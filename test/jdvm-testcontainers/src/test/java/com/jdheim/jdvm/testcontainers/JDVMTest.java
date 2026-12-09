@@ -11,6 +11,7 @@ import static com.jdheim.jdvm.testcontainers.constant.TestConstants.IMAGE_USER_I
 import static com.jdheim.jdvm.testcontainers.constant.TestConstants.ROOT_HOME;
 import static com.jdheim.jdvm.testcontainers.constant.TestConstants.ROOT_USER;
 import static com.jdheim.jdvm.testcontainers.constant.TestConstants.USER_HOME;
+import static com.jdheim.jdvm.testcontainers.property.FileProperties.MAVEN;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.testcontainers.shaded.org.awaitility.Awaitility.await;
@@ -21,7 +22,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.time.Year;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -175,13 +175,10 @@ class JDVMTest extends JDVMContainer {
         assertThat(licensesDir).contains(files).hasLineCount(files.length);
 
         String license = getJDVMExecutor().cat("/licenses/LICENSE").exec();
-        String copyright = "© 2024-%s JDHeim.com".formatted(Year.now().getValue());
-        assertThat(license).contains(copyright);
-        String licenseType = "Apache License, Version 2.0";
-        assertThat(license).contains(licenseType);
+        assertThat(license).contains("Apache License", "Version 2.0, January 2004");
 
         String notice = getJDVMExecutor().cat("/licenses/NOTICE").exec();
-        assertThat(notice).contains(copyright).contains(licenseType).contains("LicenseRef-ThirdParty");
+        assertThat(notice).contains("Copyright 2024 JDHeim.com", "Apache License, Version 2.0", "LicenseRef-ThirdParty");
     }
 
     @Test
@@ -275,7 +272,10 @@ class JDVMTest extends JDVMContainer {
     void testK3dCluster() {
         String clusterName = "jdvm-test";
         try {
-            getJDVMExecutor().run("k3d cluster create " + clusterName).exec();
+            getJDVMExecutor().run("k3d cluster create %s --image rancher/k3s:v%s-k3s1"
+                    .formatted(clusterName, MAVEN.getProperty("kubectl.version"))).exec();
+            String serverVersion = getJDVMExecutor().run("kubectl version | grep \"Server Version:\" | sed \"s/.*v//;s/+.*//\"").exec();
+            assertThat(serverVersion).isEqualTo(MAVEN.getProperty("kubectl.version"));
 
             getJDVMExecutor().run("kubectl create deployment kubectl-nginx --image=nginx:alpine").exec();
             getJDVMExecutor().run("kubectl rollout status deployment/kubectl-nginx --timeout=2m").exec();
